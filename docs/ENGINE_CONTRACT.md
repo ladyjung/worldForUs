@@ -129,7 +129,7 @@ LLM과 훅이 쓸 수 있는 **유일한** 상태 변경 수단이다. 아래 11
 ```
 
 검증: `target` 존재·사망 아님, `meter` 정의에 있음, `delta`는 0이 아닌 정수, `|delta| ≤ limits.max_meter_delta`(llm/hook만).
-적용 후: 값이 임계값을 넘거나 0/최대에 닿으면 해당 meter의 `thresholds` / `on_zero` / `on_max` 효과를 **system Effect**로 만들어 이어서 처리한다(5절).
+적용 후: 묶음이 끝난 뒤 묶음 시작 값과 끝 값을 비교해, 임계값을 넘거나 0/최대에 닿았으면 해당 meter의 `thresholds` / `on_zero` / `on_max` 효과를 **system Effect** 묶음으로 만들어 이어서 처리한다(5.1절, ADR-0004).
 
 ### 3.2 `modify_stat`
 
@@ -155,7 +155,7 @@ LLM과 훅이 쓸 수 있는 **유일한** 상태 변경 수단이다. 아래 11
 { type: 'remove_item'; target: CharacterId; item: ItemId; qty: number; reason?: string }
 ```
 
-검증: `target` 존재, `item` 정의에 있음, `qty`는 1 이상 정수, **보유 수량 이하**(초과하면 거부하고 clamp하지 않는다).
+검증: `target` 존재·사망 아님, `item` 정의에 있음, `qty`는 1 이상 정수, **보유 수량 이하**(초과하면 거부하고 clamp하지 않는다).
 
 ### 3.5 `move`
 
@@ -246,15 +246,16 @@ function validateAndApply(
 1. **스키마 검사**: 알 수 없는 `type`, 빠진 필드, 잘못된 타입, 알 수 없는 추가 필드가 있으면 `SCHEMA_INVALID`.
 2. **순서대로 검증**: Effect는 배열 순서대로, *앞 Effect가 적용된 가상 상태*를 기준으로 검증한다. (예: `move` 다음의 `exhaust_spot`은 새 위치 기준으로 검사)
 3. **묶음 단위 전부 아니면 전무**: 한 묶음(한 행동의 `on_success` 등) 안에서 하나라도 거부되면 **묶음 전체를 적용하지 않는다.** 일부만 적용되면 "아이템은 받았는데 spot은 소진 안 됨" 같은 악용이 생기기 때문이다.
-4. **clamp는 거부가 아니다**: meter/stat 범위를 넘는 결과는 범위 끝으로 맞추고 `applied`에 실제 변화량을 기록한다.
-5. **거부 시 서버 동작**: 오류 목록을 붙여 1차 LLM을 **딱 1번** 다시 호출한다. 그래도 실패하면 그 묶음은 버리고 "아무 일도 일어나지 않음"으로 서술한다. 거부 내역도 `state_logs`에 `rejected`로 남긴다.
+4. **파생 효과는 묶음이 끝난 뒤에 처리한다** (ADR-0004): 묶음 안에서는 meter 변화가 `on_zero` 등을 바로 일으키지 않는다. 묶음이 통과한 뒤 파생 Effect를 모아 별도의 `system` 묶음으로 처리한다. 파생 묶음이 거부돼도 원래 묶음은 되돌리지 않는다. 묶음 안의 명시적 `set_status`는 그 자리에서 적용되므로 뒤의 같은 대상 Effect는 `TARGET_DEAD`가 될 수 있다.
+5. **clamp는 거부가 아니다**: meter/stat 범위를 넘는 결과는 범위 끝으로 맞추고 `applied`에 실제 변화량을 기록한다.
+6. **거부 시 서버 동작**: 오류 목록을 붙여 1차 LLM을 **딱 1번** 다시 호출한다. 그래도 실패하면 그 묶음은 버리고 "아무 일도 일어나지 않음"으로 서술한다. 거부 내역도 `state_logs`에 `rejected`로 남긴다.
 
 ### 4.3 공통 규칙
 
 | 규칙 | 오류 코드 |
 |---|---|
 | 존재하지 않는 캐릭터 / meter / stat / item / location / spot / 템플릿 id | `UNKNOWN_ID` |
-| 사망 캐릭터가 대상 (`set_status` 부활 예외) | `TARGET_DEAD` |
+| 사망 캐릭터가 대상 (`set_status`는 이 검사를 받지 않고 3.11 전이 규칙을 따른다) | `TARGET_DEAD` |
 | 사망·행동불능 캐릭터가 행동자 (`ctx.actors`) | `ACTOR_NOT_ACTIVE` |
 | 정수가 아님, 0, 음수 qty 등 | `INVALID_VALUE` |
 | 변화량 상한 초과 (llm/hook만) | `DELTA_LIMIT` |
@@ -314,6 +315,7 @@ meters:
 
 - `$self`는 그 meter의 주인 캐릭터 id로 치환된다.
 - 임계값 효과는 경계를 **넘는 순간에만** 1회 발동한다(계속 아래에 있다고 매번 발동하지 않는다).
+- 발동 판단은 **묶음 단위**다(ADR-0004). 묶음 시작 값과 끝 값을 비교하므로, 한 묶음 안에서 0을 찍고 다시 올라가면 `on_zero`는 발동하지 않는다. 파생 Effect는 묶음이 끝난 뒤 별도 묶음으로 처리한다. 여러 meter가 발동하면 `rules.meters` 정의 순서로 모아 한 묶음으로 만든다.
 - 파생 Effect는 `source: system`으로 같은 validator를 거친다. 연쇄 깊이는 최대 3으로 제한해서 무한 루프를 막는다(`CHAIN_DEPTH`).
 
 ### 5.2 일일 처리 (일차가 바뀔 때)
