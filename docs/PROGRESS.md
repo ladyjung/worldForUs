@@ -4,10 +4,11 @@
 
 ## 현재 마일스톤
 
-**M1 — 엔진 코어** (시작 전)
+**M1 — 엔진 코어** (진행 중)
 
 ## 최근 완료
 
+- **엔진 금지어 테스트** (`feat/engine-forbidden-terms`): `packages/engine/test/forbidden-terms.test.ts`가 `src/**`에서 세계관 용어(영어는 단어 단위, camel/snake 분해 포함, 한국어는 부분 문자열)를 찾으면 실패한다. 주석도 검사한다
 - **M0 설계 문서와 레포 뼈대** (`feat/m0-foundation`)
   - CLAUDE.md, docs 7종, ADR 0000~0003
   - pnpm 모노레포, `packages/engine` Effect 타입 11종 + 계약 테스트(문서 ↔ 코드 대조)
@@ -23,8 +24,7 @@
 1. **엔진 상태 타입 정의**: `CampaignState`, `WorldPack`(로드된 정의) 타입과 테스트용 픽스처 월드 2개(성격이 다른 것)
 2. **validator: 공통 규칙 + `modify_meter`**: 스키마 검사, `UNKNOWN_ID`, `TARGET_DEAD`, `DELTA_LIMIT`, clamp. 테스트 먼저
 3. **validator: 묶음 처리**: 순차 가상 상태, 전부 아니면 전무
-4. **엔진 금지어 테스트**: `packages/engine/src`에 세계관 용어가 없는지 검사
-5. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나)
+4. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나)
 
 ## 메모 (미정 사항)
 

@@ -10,7 +10,8 @@ tools: Read, Grep, Glob
 
 1. **엔진 내 세계관 용어** (`packages/engine/src/**`)
    - 특정 stat/meter/item/location 이름을 문자열이나 식별자로 하드코딩했는가.
-   - 예시 금지어(전부가 아님): `hp`, `health`, `hunger`, `thirst`, `stamina`, `sanity`, `mana`, `zombie`, `infection`, `ammo`, `food`, `water`, `wand`, `spell`, 한국어 `체력`, `허기`, `좀비`, `마나`, `감염`.
+   - 예시 금지어(전부가 아님): `hp`, `health`, `hunger`, `thirst`, `stamina`, `sanity`, `mana`, `zombie`, `infection`, `ammo`, `food`, `water`, `wand`, `spell`, 한국어 `체력`, `허기`, `갈증`, `좀비`, `마나`, `감염`, `정신력`, `탄약`.
+   - 같은 목록이 `packages/engine/test/forbidden-terms.test.ts` 에서 자동 검사된다. 목록을 바꾸면 둘 다 고친다.
    - 주석이나 테스트 픽스처 안의 예시는 보고하되 "참고"로 낮춰 분류한다.
 2. **validator 우회 상태 변경** (`packages/functions/**`, `packages/web/**`)
    - 상태 테이블(`characters`, `character_stats`, `character_meters`, `inventory`, `spots`, `locations`, `campaign_flags`, `encounters`, `campaigns.clock_*`)에 `validateAndApply` 결과가 아닌 값을 쓰는 코드.
