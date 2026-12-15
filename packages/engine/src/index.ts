@@ -160,3 +160,5 @@ export type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
 
 export * from './state';
 export * from './world';
+export * from './validator/errors';
+export * from './validator/target';
