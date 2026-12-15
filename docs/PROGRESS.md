@@ -8,6 +8,14 @@
 
 ## 최근 완료
 
+- **validator 공통 규칙 + `modify_meter`** (`claude/project-thread-aaoba7`)
+  - `src/validator/schema.ts`: `checkSchema(unknown)` → `SCHEMA_INVALID`(객체 아님, 알 수 없는 type, 빠진·잘못된 타입·추가 필드). 11종 필드 정의 `EFFECT_FIELDS`. 값의 범위는 보지 않는다
+  - `src/validator/values.ts`: `checkNonZeroInt`, `checkPositiveInt`(`INVALID_VALUE`), `checkDeltaLimit`(`DELTA_LIMIT`, system 면제)
+  - `src/validator/actors.ts`: `checkActors` → `ACTOR_NOT_ACTIVE` / `UNKNOWN_ID` (묶음 결과에 싣는 방법은 묶음 처리에서)
+  - `src/validator/context.ts`(`ValidationContext`, `EffectSource`), `src/validator/applied.ts`(`AppliedEffect`, DATA_MODEL `state_logs.applied` 모양)
+  - `src/validator/modify-meter.ts`: `validateModifyMeter`(대상 → meter → 값 → 상한 순), `applyModifyMeter`(clamp, 불변, 파생 효과 없음)
+  - ENGINE_CONTRACT 4.1(`AppliedEffect` 모양)·4.2-1(스키마 검사 범위) 보충
+  - 테스트: `test/validator-schema.test.ts`, `test/validator-common.test.ts`, `test/validator-modify-meter.test.ts`
 - **묶음 내 사망 처리 순서 + 공통 대상 검사** (`feat/validator-target-dead`)
   - ADR-0004: 파생 효과(`on_zero`/`on_max`/임계값)는 묶음이 끝난 뒤 별도 `system` 묶음으로 처리. 발동은 묶음 시작 값과 끝 값 비교
   - ENGINE_CONTRACT 3.1·3.4·4.2·4.3·5.1 수정 (3.4 `remove_item`에도 "사망 아님" 추가: 4.3 공통 규칙에 맞춤)
@@ -31,9 +39,8 @@
 
 ## 다음 할 일 (M1 첫 이슈 후보)
 
-1. **validator: 공통 규칙 나머지 + `modify_meter`**: 스키마 검사, `DELTA_LIMIT`, clamp (`checkTarget`은 완료). 테스트 먼저
-2. **validator: 묶음 처리**: 순차 가상 상태, 전부 아니면 전무, 묶음 뒤 파생 묶음(ADR-0004)
-3. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나)
+1. **validator: 묶음 처리** (`validateAndApply`): 스키마 → 행동자 → Effect별 검증을 순차 가상 상태로, 전부 아니면 전무, `max_effects_per_batch`, 묶음 뒤 파생 묶음(ADR-0004, `CHAIN_DEPTH`). 행동자 오류의 `index` 표기도 여기서 정한다
+2. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나. `modify_stat`은 `modify_meter`와 같은 틀)
 
 ## 메모 (미정 사항)
 
