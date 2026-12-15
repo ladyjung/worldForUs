@@ -241,9 +241,16 @@ function validateAndApply(
 ): ValidationResult;
 ```
 
+`AppliedEffect`는 `state_logs.applied`(DATA_MODEL)에 그대로 저장되므로 그 jsonb 모양(snake_case)을 따른다. 확정본은 `src/validator/applied.ts`다.
+
+```ts
+// modify_meter
+{ type: 'modify_meter'; target; meter; before: number; after: number; requested_delta: number; actual_delta: number }
+```
+
 ### 4.2 처리 방식
 
-1. **스키마 검사**: 알 수 없는 `type`, 빠진 필드, 잘못된 타입, 알 수 없는 추가 필드가 있으면 `SCHEMA_INVALID`.
+1. **스키마 검사**: 알 수 없는 `type`, 빠진 필드, 잘못된 타입, 알 수 없는 추가 필드가 있으면 `SCHEMA_INVALID`. `status`가 `CharacterStatus` 값이 아닌 것도 잘못된 타입이다. 정수인지·0인지·상한 이하인지 같은 **값의 범위는 보지 않는다**(Effect별 검사가 `INVALID_VALUE`/`DELTA_LIMIT`로 낸다). 필드 정의는 `src/validator/schema.ts`의 `EFFECT_FIELDS`.
 2. **순서대로 검증**: Effect는 배열 순서대로, *앞 Effect가 적용된 가상 상태*를 기준으로 검증한다. (예: `move` 다음의 `exhaust_spot`은 새 위치 기준으로 검사)
 3. **묶음 단위 전부 아니면 전무**: 한 묶음(한 행동의 `on_success` 등) 안에서 하나라도 거부되면 **묶음 전체를 적용하지 않는다.** 일부만 적용되면 "아이템은 받았는데 spot은 소진 안 됨" 같은 악용이 생기기 때문이다.
 4. **파생 효과는 묶음이 끝난 뒤에 처리한다** (ADR-0004): 묶음 안에서는 meter 변화가 `on_zero` 등을 바로 일으키지 않는다. 묶음이 통과한 뒤 파생 Effect를 모아 별도의 `system` 묶음으로 처리한다. 파생 묶음이 거부돼도 원래 묶음은 되돌리지 않는다. 묶음 안의 명시적 `set_status`는 그 자리에서 적용되므로 뒤의 같은 대상 Effect는 `TARGET_DEAD`가 될 수 있다.
