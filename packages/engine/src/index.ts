@@ -153,3 +153,10 @@ export type Effect =
 
 /** type 으로 Effect 를 좁힌다. 예: EffectOf<'move'> */
 export type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
+
+// ---------------------------------------------------------------------------
+// 상태 스냅샷과 월드팩 정의
+// ---------------------------------------------------------------------------
+
+export * from './state';
+export * from './world';

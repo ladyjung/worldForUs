@@ -8,6 +8,11 @@
 
 ## 최근 완료
 
+- **엔진 상태 타입 정의** (`feat/engine-state-types`)
+  - `src/state.ts`(`CampaignState`, `phaseOf`), `src/world.ts`(정규화된 `WorldPack`, `DEFAULT_LIMITS`)를 `src/index.ts`에서 재노출
+  - 픽스처 월드 2개(`test/fixtures/`): A는 `sum_vs_difficulty` 2d6·carry slots·death permanent·limits 기본값, B는 `roll_under` 1d20·carry none·death revivable·limits 변경. 테스트용 `makeState(world, opts)`
+  - 테스트: 픽스처 참조 무결성(검사기 자체의 탐지 테스트 포함), `makeState` 초기값, `phaseOf` 세 경우
+  - ENGINE_CONTRACT 2.3을 "확정본은 `state.ts`"로 고치고 2.4(WorldPack 정규화 형태) 추가
 - **엔진 금지어 테스트** (`feat/engine-forbidden-terms`): `packages/engine/test/forbidden-terms.test.ts`가 `src/**`에서 세계관 용어(영어는 단어 단위, camel/snake 분해 포함, 한국어는 부분 문자열)를 찾으면 실패한다. 주석도 검사한다
 - **M0 설계 문서와 레포 뼈대** (`feat/m0-foundation`)
   - CLAUDE.md, docs 7종, ADR 0000~0003
@@ -21,10 +26,9 @@
 
 ## 다음 할 일 (M1 첫 이슈 후보)
 
-1. **엔진 상태 타입 정의**: `CampaignState`, `WorldPack`(로드된 정의) 타입과 테스트용 픽스처 월드 2개(성격이 다른 것)
-2. **validator: 공통 규칙 + `modify_meter`**: 스키마 검사, `UNKNOWN_ID`, `TARGET_DEAD`, `DELTA_LIMIT`, clamp. 테스트 먼저
-3. **validator: 묶음 처리**: 순차 가상 상태, 전부 아니면 전무
-4. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나)
+1. **validator: 공통 규칙 + `modify_meter`**: 스키마 검사, `UNKNOWN_ID`, `TARGET_DEAD`, `DELTA_LIMIT`, clamp. 테스트 먼저
+2. **validator: 묶음 처리**: 순차 가상 상태, 전부 아니면 전무
+3. 나머지 Effect 10종 검증 (Effect 하나당 PR 하나)
 
 ## 메모 (미정 사항)
 
@@ -32,6 +36,7 @@
 |---|---|---|
 | 조우를 끝내는 Effect(`end_encounter`)와 적 상태 변경 수단이 어휘에 없음 | ENGINE_CONTRACT 8절 | M6 전 ADR |
 | 세계관별 상태이상 Effect(`add_condition`) 도입 여부 | ENGINE_CONTRACT 2.1 | 필요해질 때 ADR |
+| 같은 묶음에서 meter `on_zero`로 캐릭터가 사망하면 뒤따르는 그 캐릭터 대상 Effect가 `TARGET_DEAD`로 묶음 전체를 거부하게 되는가 (파생 효과를 묶음 중간에 처리할지, 묶음이 끝난 뒤에 처리할지) | ENGINE_CONTRACT 4.2·5.1 | M1 파생 효과 구현 전 |
 | 부분 성공 단계 | ENGINE_CONTRACT 8절 | M1 `resolveCheck` 전 |
 | 2인 행동 적용 순서의 공정성 (현재: 제출 순) | ENGINE_CONTRACT 5.3 | M5 |
 | 서술-결과 모순 감지 | ENGINE_CONTRACT 6.3 | M3 |

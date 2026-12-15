@@ -64,29 +64,42 @@ function phaseOf(c: CampaignState): Phase {
 - `action`: 누군가 행동을 선언했다. 2인 일괄 처리를 기다리는 중.
 - `encounter`: `start_encounter`로 조우가 시작됐고 아직 끝나지 않았다.
 
-### 2.3 상태 스냅샷 (엔진 입력 형태, M1에서 확정)
+### 2.3 상태 스냅샷 (엔진 입력 형태)
+
+**확정본은 `packages/engine/src/state.ts`다.** 이 절은 요약이고, 둘이 다르면 코드가 맞다.
 
 ```ts
 interface CampaignState {
   campaignId: string;
   worldId: string;
   worldVersion: string;
-  clock: { day: number; slot: string };            // slot ∈ rules.clock.slots
-  characters: Record<CharacterId, {
-    id: CharacterId;
-    name: string;
-    status: CharacterStatus;
-    location: LocationId;
-    stats: Record<StatKey, number>;
-    meters: Record<MeterKey, number>;
-    inventory: Record<ItemId, number>;              // item → 수량
-  }>;
+  clock: { day: number; slot: SlotId };             // slot ∈ rules.clock.slots
+  characters: Record<CharacterId, CharacterState>;  // id, name, status, location, stats, meters, inventory
   spots: Record<SpotId, { location: LocationId; revealed: boolean; exhausted: boolean }>;
   flags: Record<FlagKey, FlagValue>;
-  activeEncounter: null | { id: string; template: EncounterTemplateId; round: number; participants: CharacterId[] };
+  activeEncounter: null | { id: string; template: EncounterTemplateId; location: LocationId; round: number; participants: CharacterId[] };
   pendingActions: { id: string; character: CharacterId }[];
 }
 ```
+
+- 엔진은 스냅샷을 바꾸지 않고 새 스냅샷을 돌려준다(불변).
+- `inventory`는 item → 수량(1 이상)이다. 수량이 0이 되면 key를 지운다.
+- `phase`는 저장하지 않는다. `phaseOf()`로 계산한다(2.2).
+
+### 2.4 월드팩 정의 (`WorldPack`)
+
+**확정본은 `packages/engine/src/world.ts`다.** 엔진은 YAML을 직접 읽지 않고, 로더(M2)가 만든 정규화된 `WorldPack`을 받는다.
+
+필드 이름은 월드팩 YAML과 같은 **snake_case**를 그대로 쓴다(WORLD_PACK_SPEC). YAML과 다른 점은 로더가 해 주는 정규화뿐이다.
+
+- id로 찾아 참조하는 정의 목록(`stats`, `meters`, `items`, `locations`, spot, `encounters`)은 id → 정의 `Record`로 바꾼다. 순서가 의미 있는 목록(`clock.slots`, 이벤트 테이블과 `entries`, `opponents`)은 배열로 둔다.
+- 파일별 위치: `world.yaml`의 최상위 필드는 `meta`로(`flags`는 `meta.flags.{allow_undeclared, declared}`), `rules.yaml`은 `rules`로, `events.yaml`의 `tables`는 `events`로 들어간다.
+- 생략된 선택 필드는 기본값으로 채운다. `limits`를 생략하면 `DEFAULT_LIMITS`(4.5)를 쓴다.
+- `connections`는 양방향으로 펼친다. `one_way`는 소비되고 남지 않는다.
+- spot은 `locations[].spots`에서 꺼내 `spots` `Record`로 모으고, 각 spot에 `location`을 기록한다. 장소에는 spot id 목록만 남는다.
+- dice 문자열 `"NdM"`은 `{ count, sides }`로 바꾼다.
+
+엔진은 이 정의에 있는 key만 받아들인다. key의 의미는 모른다.
 
 ---
 

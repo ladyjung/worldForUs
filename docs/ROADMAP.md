@@ -15,7 +15,7 @@
 
 순수 TS. I/O 없음. 테스트 먼저.
 
-- [ ] `CampaignState`, `WorldPack`(로드된 정의) 타입
+- [x] `CampaignState`, `WorldPack`(로드된 정의) 타입
 - [ ] `validateAndApply`: Effect 11종 전부의 검증 규칙과 오류 코드 (ENGINE_CONTRACT 4절)
 - [ ] 묶음 단위 전부 아니면 전무, 순차 가상 상태 검증, clamp
 - [ ] meter 임계값 / `on_zero` / `on_max` 파생 효과, 연쇄 깊이 제한
